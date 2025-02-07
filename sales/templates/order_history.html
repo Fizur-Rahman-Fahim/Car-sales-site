@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-5">
+    <h2 class="text-center">Your Order History</h2>
+
+    {% if orders %}
+        <table class="table table-striped mt-4">
+            <thead class="table-dark">
+                <tr>
+                    <th>Car</th>
+                    <th>Ordered On</th>
+                    <th>Price</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                    <tr>
+                        <td>{{ order.car.name }}</td>
+                        <td>{{ order.date_ordered|date:"F d, Y" }}</td>
+                        <td>${{ order.car.price }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-center mt-3">No orders yet. <a href="{% url 'home' %}">Browse Cars</a></p>
+    {% endif %}
+</div>
+{% endblock %}
