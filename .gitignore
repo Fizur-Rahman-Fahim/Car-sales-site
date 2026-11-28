@@ -38,3 +38,13 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Frontend
+node_modules/
+.vite/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local uploads from the new API
+/backend/media/
