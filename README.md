@@ -103,6 +103,25 @@ Seed sample catalog records after applying migrations:
 python backend/manage.py seed_catalog
 ```
 
+## Bookings and payments
+
+Verified customers can reserve an available car with a 15% advance. SSLCommerz
+limits a transaction to BDT 500,000, so the advance is capped at that amount
+when 15% would be higher; the remaining showroom balance is calculated from
+the actual advance. A booking expires after 30 minutes if payment is not
+validated. Payment callbacks and IPNs are verified against SSLCommerz before a
+booking is confirmed. Customers need a phone number in their profile to start
+checkout.
+
+Set `SSLCZ_STORE_ID` and `SSLCZ_STORE_PASSWORD` in `backend/.env` to enable
+gateway checkout. Sandbox mode is enabled by default. Celery worker and beat
+services send booking/refund emails and expire pending bookings; confirmed
+bookings provide an invoice PDF endpoint.
+
+Endpoints include `/api/v1/bookings/`, `/api/v1/payments/initiate/`, and
+`/api/v1/admin/payments/{id}/refund/`. Payment details and raw gateway payloads
+are not exposed through the public API.
+
 ## Screenshots and demo
 
 - Screenshots: to be added after the UI phases.

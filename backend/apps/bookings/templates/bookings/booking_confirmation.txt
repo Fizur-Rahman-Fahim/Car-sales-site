@@ -1,0 +1,6 @@
+Your booking {{ booking.booking_no }} for {{ booking.car.title }} is confirmed.
+
+Advance paid: BDT {{ booking.booking_amount }}
+Remaining at showroom: BDT {{ booking.remaining_amount }}
+
+Your invoice is attached.

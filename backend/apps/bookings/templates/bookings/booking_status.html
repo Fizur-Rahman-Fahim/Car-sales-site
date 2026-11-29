@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <h1>Booking update</h1>
+    <p>Booking {{ booking.booking_no }} for {{ booking.car.title }} is now {{ booking.get_status_display }}.</p>
+    {% if booking.cancel_reason %}<p>Reason: {{ booking.cancel_reason }}</p>{% endif %}
+  </body>
+</html>

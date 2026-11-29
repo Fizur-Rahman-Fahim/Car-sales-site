@@ -1,0 +1,2 @@
+Booking {{ booking.booking_no }} for {{ booking.car.title }} is now {{ booking.get_status_display }}.
+{% if booking.cancel_reason %}Reason: {{ booking.cancel_reason }}{% endif %}

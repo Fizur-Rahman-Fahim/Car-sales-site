@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import environ
@@ -33,6 +34,8 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.cars",
+    "apps.bookings",
+    "apps.payments",
 ]
 
 MIDDLEWARE = [
@@ -138,8 +141,15 @@ CSRF_TRUSTED_ORIGINS = env.list(
 REDIS_URL = env("REDIS_URL", default="redis://redis:6379/0")
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
+CELERY_BEAT_SCHEDULE = {
+    "expire-pending-bookings-every-minute": {
+        "task": "apps.bookings.tasks.expire_pending_bookings",
+        "schedule": 60.0,
+    }
+}
 
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+BACKEND_URL = env("BACKEND_URL", default="http://localhost:8000")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@carsales.local")
 GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", default="")
 EMAIL_BACKEND = env(
@@ -151,6 +161,18 @@ EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
+
+BOOKING_PERCENTAGE = Decimal(env("BOOKING_PERCENTAGE", default="15.00"))
+BOOKING_PAYMENT_WINDOW_MINUTES = env.int(
+    "BOOKING_PAYMENT_WINDOW_MINUTES",
+    default=30,
+)
+REFUND_FULL_WINDOW_HOURS = env.int("REFUND_FULL_WINDOW_HOURS", default=48)
+SSLCOMMERZ_STORE_ID = env("SSLCZ_STORE_ID", default="")
+SSLCOMMERZ_STORE_PASSWORD = env("SSLCZ_STORE_PASSWORD", default="")
+SSLCOMMERZ_IS_SANDBOX = env.bool("SSLCZ_IS_SANDBOX", default=True)
+SSLCOMMERZ_MIN_AMOUNT = Decimal("10.00")
+SSLCOMMERZ_MAX_AMOUNT = Decimal(env("SSLCZ_MAX_AMOUNT", default="500000.00"))
 
 AUTH_USER_MODEL = "accounts.User"
 

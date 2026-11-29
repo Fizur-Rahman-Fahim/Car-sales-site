@@ -37,3 +37,9 @@ class AuditLog(models.Model):
 
     def __str__(self) -> str:
         return f"{self.action} ({self.created_at.isoformat()})"
+
+
+class EmailDelivery(TimeStampedModel):
+    event_key = models.CharField(max_length=150, unique=True)
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)

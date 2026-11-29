@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <style>
+      body { color: #172033; font: 14px sans-serif; margin: 40px; }
+      h1 { color: #0b5cab; }
+      table { border-collapse: collapse; margin-top: 24px; width: 100%; }
+      th, td { border-bottom: 1px solid #d5dbe5; padding: 10px; text-align: left; }
+      .amount { text-align: right; }
+    </style>
+  </head>
+  <body>
+    <h1>Car Sales Booking Invoice</h1>
+    <p>Booking: {{ booking.booking_no }}</p>
+    <p>Customer: {{ booking.user.full_name }} ({{ booking.user.email }})</p>
+    <p>Vehicle: {{ booking.car.title }} — {{ booking.car.brand.name }}</p>
+    <table>
+      <tr><th>Car price</th><td class="amount">BDT {{ booking.price_snapshot }}</td></tr>
+      <tr><th>Advance paid</th><td class="amount">BDT {{ booking.booking_amount }}</td></tr>
+      <tr><th>Remaining at showroom</th><td class="amount">BDT {{ booking.remaining_amount }}</td></tr>
+    </table>
+  </body>
+</html>
