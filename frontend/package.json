@@ -10,17 +10,30 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@hookform/resolvers": "7.0.9",
+    "@react-oauth/google": "0.12.2",
+    "@tanstack/react-query": "5.108.4",
     "@vitejs/plugin-react": "4.4.1",
+    "axios": "1.21.1",
+    "lucide-react": "1.84.0",
     "react": "18.3.1",
     "react-dom": "18.3.1",
+    "react-helmet-async": "2.0.5",
+    "react-hook-form": "7.92.0",
+    "react-hot-toast": "2.6.1",
+    "react-router-dom": "7.18.7",
     "typescript": "5.8.3",
-    "vite": "6.4.6"
+    "vite": "6.4.6",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
     "@testing-library/react": "16.3.0",
     "@types/react": "18.3.20",
     "@types/react-dom": "18.3.6",
     "eslint": "9.39.5",
+    "jsdom": "29.1.1",
+    "tailwindcss": "4.3.5",
     "vitest": "5.1.2"
   }
 }

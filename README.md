@@ -42,6 +42,7 @@ In a second terminal:
 ```powershell
 cd frontend
 npm install
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm run dev
 ```
 
@@ -50,6 +51,10 @@ npm run dev
 Backend secrets and infrastructure settings are defined in
 `backend/.env.example`. Copy it to `backend/.env` for local development. Never
 commit `.env` or real credentials.
+
+The frontend reads `VITE_API_BASE_URL` from `frontend/.env` (defaults to
+`http://localhost:8000/api/v1`). Google sign-in additionally needs
+`VITE_GOOGLE_CLIENT_ID`; leave it blank to hide the Google button.
 
 ## Tests
 
@@ -121,6 +126,22 @@ bookings provide an invoice PDF endpoint.
 Endpoints include `/api/v1/bookings/`, `/api/v1/payments/initiate/`, and
 `/api/v1/admin/payments/{id}/refund/`. Payment details and raw gateway payloads
 are not exposed through the public API.
+
+## Customer frontend
+
+The React app provides responsive car search and filters, car details, email and
+Google sign-in, email verification and password-reset flows, customer profile
+and avatar updates, wishlists, test-drive requests, booking cancellation and
+invoice downloads. Payment-result pages always fetch the booking from the API;
+gateway query parameters are not treated as proof of payment.
+
+Run frontend checks from the repository root:
+
+```powershell
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix frontend run lint
+```
 
 ## Screenshots and demo
 

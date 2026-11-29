@@ -297,9 +297,27 @@ class UserMeView(APIView):
         return Response(UserMeSerializer(request.user).data)
 
     def patch(self, request: Request) -> Response:
+        request_data = request.data
+        flattened_profile_fields = {
+            key.removeprefix("profile."): request_data[key]
+            for key in (
+                "profile.avatar",
+                "profile.address",
+                "profile.city",
+                "profile.bio",
+            )
+            if key in request_data
+        }
+        if flattened_profile_fields:
+            request_data = {
+                key: request_data[key]
+                for key in request_data
+                if not key.startswith("profile.")
+            }
+            request_data["profile"] = flattened_profile_fields
         serializer = UserMeSerializer(
             request.user,
-            data=request.data,
+            data=request_data,
             partial=True,
             context={"request": request},
         )

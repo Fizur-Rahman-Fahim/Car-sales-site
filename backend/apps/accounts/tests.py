@@ -123,6 +123,23 @@ class AccountApiTests(APITestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["full_name"], "Updated Name")
 
+    def test_multipart_profile_fields_are_saved_as_nested_data(self):
+        self.client.force_authenticate(self.user)
+
+        response = self.client.patch(
+            "/api/v1/users/me",
+            {
+                "full_name": "Updated Name",
+                "profile.address": "12 Example Road",
+                "profile.city": "Dhaka",
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["profile"]["address"], "12 Example Road")
+        self.assertEqual(response.json()["profile"]["city"], "Dhaka")
+
     def test_refresh_rotates_and_blacklists_old_refresh_cookie(self):
         login = self.login()
         original_refresh = login.cookies["refresh_token"].value
