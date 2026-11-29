@@ -14,6 +14,7 @@ class HealthEndpointTests(APITestCase):
         self.assertEqual(response.json()["status"], "ok")
         self.assertEqual(response.json()["database"], "ok")
         self.assertEqual(response.json()["redis"], "ok")
+        self.assertIn("Content-Security-Policy", response.headers)
 
     @override_settings(REDIS_URL="redis://localhost:6379/0")
     @patch("redis.Redis.ping", side_effect=ConnectionError("offline"))

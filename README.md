@@ -14,7 +14,7 @@ React/Vite SPA -> Django REST API -> PostgreSQL
 ## Local setup with Docker
 
 ```powershell
-Copy-Item backend/.env.example backend/.env
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 docker compose up --build
 ```
 
@@ -32,7 +32,7 @@ Requirements: Python 3.12, Node.js 20+, PostgreSQL 16, Redis 7.
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r backend/requirements/dev.txt
-Copy-Item backend/.env.example backend/.env
+if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 python backend/manage.py migrate
 python backend/manage.py runserver
 ```
@@ -55,7 +55,15 @@ commit `.env` or real credentials.
 
 ```powershell
 python -m pytest -c backend/pytest.ini backend
-python backend/manage.py check --settings=config.settings.prod
+
+$env:DJANGO_SECRET_KEY = "replace-with-a-random-production-style-key"
+$env:DJANGO_ALLOWED_HOSTS = "localhost,127.0.0.1"
+$env:CORS_ALLOWED_ORIGINS = "https://frontend.example.test"
+$env:CSRF_TRUSTED_ORIGINS = "https://frontend.example.test"
+$env:EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+$env:EMAIL_HOST = "localhost"
+python backend/manage.py check --deploy --settings=config.settings.prod
+
 cd frontend
 npm test
 npm run build
@@ -66,8 +74,28 @@ npm run build
 - Swagger UI: `/api/docs/`
 - OpenAPI schema: `/api/schema/`
 
+## Accounts and authentication
+
+The API supports email/password registration and login, Google ID-token login,
+email verification, password reset/change, and `GET/PATCH /api/v1/users/me`.
+JWT access and rotating refresh tokens are set only in HttpOnly cookies. Before
+unsafe requests, fetch `/api/v1/auth/csrf` and send its `csrf_token` value as
+`X-CSRFToken`; use `withCredentials` from the SPA. Never store tokens in
+browser local storage.
+
+Development email is printed to the backend console. Google sign-in requires
+`GOOGLE_CLIENT_ID`; Cloudinary profile image uploads require `CLOUDINARY_URL`.
+
+## Screenshots and demo
+
+- Screenshots: to be added after the UI phases.
+- Demo: not deployed yet.
+
 ## Deployment
 
 Use `docker-compose.prod.yml` in a later implementation phase. Production
 must set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`,
-`REDIS_URL`, secure cookies, HTTPS, and a strict CORS allow-list.
+`REDIS_URL`, secure cookies, HTTPS, explicit `CORS_ALLOWED_ORIGINS` and
+`CSRF_TRUSTED_ORIGINS`, and SMTP settings for account emails.
+`config.settings.prod` rejects missing or wildcard host configuration and
+forces secure JWT cookies.

@@ -29,7 +29,7 @@ services:
     build:
       context: ./backend
     env_file:
-      - ./backend/.env.example
+      - ./backend/.env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.dev
       DATABASE_URL: postgres://carsales:carsales@db:5432/carsales
@@ -49,7 +49,7 @@ services:
       context: ./backend
     command: celery -A config worker -l info
     env_file:
-      - ./backend/.env.example
+      - ./backend/.env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.dev
       DATABASE_URL: postgres://carsales:carsales@db:5432/carsales
@@ -67,7 +67,7 @@ services:
       context: ./backend
     command: celery -A config beat -l info
     env_file:
-      - ./backend/.env.example
+      - ./backend/.env
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.dev
       DATABASE_URL: postgres://carsales:carsales@db:5432/carsales
