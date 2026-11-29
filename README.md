@@ -86,6 +86,23 @@ browser local storage.
 Development email is printed to the backend console. Google sign-in requires
 `GOOGLE_CLIENT_ID`; Cloudinary profile image uploads require `CLOUDINARY_URL`.
 
+## Car catalog
+
+The public catalog is available at `/api/v1/cars/`, `/api/v1/brands/`,
+`/api/v1/categories/`, and `/api/v1/features/`. Staff and admins can manage
+catalog records; only admins can delete cars, which are soft-deleted. Public
+car lists include available, booked, and sold vehicles, but omit hidden and
+deleted cars. Car list filters include brand, category, fuel type, transmission,
+condition, price and year ranges, status, featured flag, search, ordering, and
+pagination. Car image uploads accept JPEG, PNG, or WebP up to 3 MB, with at
+most five images per car.
+
+Seed sample catalog records after applying migrations:
+
+```powershell
+python backend/manage.py seed_catalog
+```
+
 ## Screenshots and demo
 
 - Screenshots: to be added after the UI phases.

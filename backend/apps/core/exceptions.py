@@ -8,8 +8,12 @@ def custom_exception_handler(exc, context):
         return response
 
     code = getattr(exc, "default_code", "error")
-    message = str(exc.detail) if hasattr(exc.detail, "__str__") else "Request failed."
-    if isinstance(exc, exceptions.NotFound):
+    response_detail = (
+        response.data.get("detail") if isinstance(response.data, dict) else None
+    )
+    detail = getattr(exc, "detail", response_detail)
+    message = str(detail) if detail is not None else "Request failed."
+    if isinstance(exc, exceptions.NotFound) or response.status_code == 404:
         code = "not_found"
         message = "Resource not found."
 
