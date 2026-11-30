@@ -14,7 +14,7 @@
     "@hookform/resolvers": "7.0.9",
     "@react-oauth/google": "0.12.2",
     "@tanstack/react-query": "5.108.4",
-    "@vitejs/plugin-react": "4.4.1",
+    "@vitejs/plugin-react": "6.3.0",
     "axios": "1.21.1",
     "lucide-react": "1.84.0",
     "react": "18.3.1",
