@@ -472,6 +472,98 @@ class ProfileImageValidationTests(TestCase):
         self.assertFalse(serializer.is_valid())
         self.assertIn("avatar", serializer.errors)
 
+
+class AdminUserManagementApiTests(APITestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            email="user-admin@example.com",
+            password="CorrectHorseBattery9!",
+            full_name="User Admin",
+            role=User.Role.ADMIN,
+        )
+        self.staff = User.objects.create_user(
+            email="managed-staff@example.com",
+            password="CorrectHorseBattery9!",
+            full_name="Managed Staff",
+            role=User.Role.STAFF,
+        )
+        self.customer = User.objects.create_user(
+            email="managed-customer@example.com",
+            password="CorrectHorseBattery9!",
+            full_name="Managed Customer",
+        )
+
+    def test_only_admin_can_list_and_update_users(self):
+        self.client.force_authenticate(self.staff)
+        self.assertEqual(self.client.get("/api/v1/admin/users/").status_code, 403)
+
+        self.client.force_authenticate(self.admin)
+        listed = self.client.get("/api/v1/admin/users/")
+        self.assertEqual(listed.status_code, 200)
+        customer_data = next(
+            item
+            for item in listed.data["results"]
+            if item["id"] == str(self.customer.pk)
+        )
+        self.assertEqual(
+            set(customer_data),
+            {
+                "id",
+                "email",
+                "full_name",
+                "role",
+                "is_active",
+                "is_verified",
+                "date_joined",
+            },
+        )
+        self.assertNotIn("phone", customer_data)
+
+        response = self.client.patch(
+            f"/api/v1/admin/users/{self.customer.pk}/",
+            {"role": "staff", "is_active": False},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.customer.refresh_from_db()
+        self.assertEqual(self.customer.role, User.Role.STAFF)
+        self.assertFalse(self.customer.is_active)
+        self.assertTrue(self.customer.is_staff)
+        log = AuditLog.objects.get(
+            actor=self.admin,
+            action="user.admin_updated",
+            target_id=str(self.customer.pk),
+        )
+        self.assertEqual(
+            log.metadata["changes"]["role"],
+            {"from": "customer", "to": "staff"},
+        )
+
+    def test_update_rejects_fields_outside_admin_contract(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.patch(
+            f"/api/v1/admin/users/{self.customer.pk}/",
+            {"is_superuser": True},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.customer.refresh_from_db()
+        self.assertFalse(self.customer.is_superuser)
+
+    def test_user_search_is_validated_and_paginated(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(
+            "/api/v1/admin/users/",
+            {"search": "Managed Customer", "page_size": 1},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(len(response.data["results"]), 1)
+
+        invalid = self.client.get("/api/v1/admin/users/", {"unexpected": "value"})
+        self.assertEqual(invalid.status_code, 400)
+
     def test_rejects_avatar_larger_than_three_megabytes(self):
         upload = SimpleUploadedFile(
             "avatar.png",

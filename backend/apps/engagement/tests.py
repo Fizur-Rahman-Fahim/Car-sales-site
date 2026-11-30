@@ -251,6 +251,26 @@ class EngagementAPITests(EngagementSetupMixin, APITestCase):
         listed = self.client.get("/api/v1/test-drives/")
         self.assertNotIn("admin_note", listed.json()["results"][0])
 
+    def test_staff_can_filter_test_drive_requests_by_validated_status(self):
+        pending = self.create_test_drive()
+        approved = self.create_test_drive(customer=self.other_customer)
+        approved.status = DriveRequest.Status.APPROVED
+        approved.save(update_fields=("status",))
+        self.client.force_authenticate(self.staff)
+
+        response = self.client.get(
+            "/api/v1/test-drives/",
+            {"status": DriveRequest.Status.APPROVED},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(response.data["results"][0]["id"], str(approved.pk))
+        self.assertNotEqual(response.data["results"][0]["id"], str(pending.pk))
+
+        invalid = self.client.get("/api/v1/test-drives/", {"status": "unknown"})
+        self.assertEqual(invalid.status_code, 400)
+
     def test_staff_cannot_create_a_request_or_jump_to_completed(self):
         self.client.force_authenticate(self.staff)
         created = self.client.post(

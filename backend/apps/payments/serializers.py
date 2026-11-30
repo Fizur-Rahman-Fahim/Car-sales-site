@@ -57,6 +57,40 @@ class PaymentSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class AdminPaymentSerializer(PaymentSerializer):
+    customer_name = serializers.CharField(
+        source="booking.user.full_name",
+        read_only=True,
+    )
+    car_title = serializers.CharField(source="booking.car.title", read_only=True)
+
+    class Meta(PaymentSerializer.Meta):
+        fields = PaymentSerializer.Meta.fields + ("customer_name", "car_title")
+
+
+class AdminPaymentListFilterSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=Payment.Status.choices,
+        required=False,
+    )
+    search = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    page = serializers.IntegerField(min_value=1, required=False)
+    page_size = serializers.IntegerField(min_value=1, max_value=50, required=False)
+
+    def validate(self, attrs):
+        unknown_fields = set(self.initial_data) - {
+            "status",
+            "search",
+            "page",
+            "page_size",
+        }
+        if unknown_fields:
+            raise serializers.ValidationError(
+                {field: "Unknown query parameter." for field in unknown_fields}
+            )
+        return attrs
+
+
 class RefundRequestSerializer(serializers.Serializer):
     amount = serializers.DecimalField(
         max_digits=12,

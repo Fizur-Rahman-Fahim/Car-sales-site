@@ -18,6 +18,16 @@ export interface User {
   profile: UserProfile;
 }
 
+export interface AdminUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  is_active: boolean;
+  is_verified: boolean;
+  date_joined: string;
+}
+
 export interface Paginated<T> {
   count: number;
   next: string | null;
@@ -61,12 +71,12 @@ export interface Car {
   title: string;
   model_year: number;
   price: string;
-  fuel_type: string;
-  transmission: string;
+  fuel_type: "petrol" | "diesel" | "octane" | "hybrid" | "electric" | "cng";
+  transmission: "manual" | "automatic";
   mileage_km: number;
   engine_cc: number | null;
   color: string;
-  condition: string;
+  condition: "new" | "used";
   description: string;
   features: number[];
   images: CarImage[];
@@ -101,6 +111,62 @@ export interface Booking {
   updated_at: string;
 }
 
+export interface AdminPayment {
+  id: string;
+  booking: string;
+  booking_no: string;
+  tran_id: string;
+  amount: string;
+  currency: string;
+  status:
+    | "initiated"
+    | "paid"
+    | "failed"
+    | "cancelled"
+    | "refund_pending"
+    | "refunded"
+    | "partially_refunded"
+    | "refund_failed";
+  refund_amount: string | null;
+  refund_status: string | null;
+  paid_at: string | null;
+  created_at: string;
+  customer_name: string;
+  car_title: string;
+}
+
+export interface DashboardStats {
+  inventory: {
+    total: number;
+    available: number;
+    booked: number;
+    sold: number;
+    hidden: number;
+  };
+  bookings: {
+    total: number;
+    pending_payment: number;
+    confirmed: number;
+    completed: number;
+    cancelled: number;
+    expired: number;
+  };
+  users: {
+    total: number;
+    customer: number;
+    staff: number;
+    admin: number;
+  };
+  payments: {
+    gross_paid: string;
+  };
+  monthly_paid_sales: Array<{
+    month: string;
+    amount: string;
+    transactions: number;
+  }>;
+}
+
 export interface PaymentInitiated {
   gateway_url: string;
   payment_id: string;
@@ -129,6 +195,7 @@ export interface TestDriveRequest {
   phone: string;
   message: string;
   status: "pending" | "approved" | "rejected" | "completed" | "cancelled";
+  admin_note?: string;
   created_at: string;
   updated_at: string;
 }

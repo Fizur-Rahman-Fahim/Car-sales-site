@@ -20,6 +20,16 @@ const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const WishlistPage = lazy(() => import("./pages/WishlistPage"));
 const TestDrivesPage = lazy(() => import("./pages/TestDrivesPage"));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
+const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"));
+const AdminCarsPage = lazy(() => import("./pages/admin/AdminCarsPage"));
+const AdminCarFormPage = lazy(() => import("./pages/admin/AdminCarFormPage"));
+const AdminBookingsPage = lazy(() => import("./pages/admin/AdminBookingsPage"));
+const AdminPaymentsPage = lazy(() => import("./pages/admin/AdminPaymentsPage"));
+const AdminTestDrivesPage = lazy(
+  () => import("./pages/admin/AdminTestDrivesPage"),
+);
+const AdminUsersPage = lazy(() => import("./pages/admin/AdminUsersPage"));
 
 export function App() {
   return (
@@ -46,6 +56,20 @@ export function App() {
             </Route>
             <Route element={<ProtectedRoute />}>
               <Route path="profile" element={<ProfilePage />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={["staff", "admin"]} />}>
+              <Route path="admin" element={<AdminLayout />}>
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="cars" element={<AdminCarsPage />} />
+                <Route path="cars/new" element={<AdminCarFormPage />} />
+                <Route path="cars/:slug" element={<AdminCarFormPage />} />
+                <Route path="bookings" element={<AdminBookingsPage />} />
+                <Route path="test-drives" element={<AdminTestDrivesPage />} />
+                <Route element={<ProtectedRoute roles={["admin"]} />}>
+                  <Route path="payments" element={<AdminPaymentsPage />} />
+                  <Route path="users" element={<AdminUsersPage />} />
+                </Route>
+              </Route>
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>

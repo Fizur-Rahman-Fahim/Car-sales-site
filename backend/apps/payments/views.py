@@ -15,11 +15,14 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import IsAdmin
 from apps.bookings.models import Booking
 from apps.bookings.permissions import IsCustomer
+from apps.core.pagination import StandardPagination
 
-from . import services
+from . import selectors, services
 from .client import GatewayUnavailable
 from .models import Payment
 from .serializers import (
+    AdminPaymentListFilterSerializer,
+    AdminPaymentSerializer,
     GatewayCallbackSerializer,
     PaymentInitiatedSerializer,
     PaymentInitiateSerializer,
@@ -90,7 +93,7 @@ class RefundPaymentView(APIView):
         tags=["Payments"],
         summary="Initiate or poll a payment refund",
         request=RefundRequestSerializer,
-        responses=PaymentSerializer,
+        responses=AdminPaymentSerializer,
     )
     def post(self, request, payment_id):
         serializer = RefundRequestSerializer(data=request.data)
@@ -102,7 +105,31 @@ class RefundPaymentView(APIView):
             actor=request.user,
             request=request,
         )
-        return Response(PaymentSerializer(payment).data)
+        return Response(AdminPaymentSerializer(payment).data)
+
+
+class AdminPaymentListView(APIView):
+    permission_classes = (IsAdmin,)
+    pagination_class = StandardPagination
+
+    @extend_schema(
+        tags=["Admin"],
+        summary="List payments for administration",
+        parameters=[AdminPaymentListFilterSerializer],
+        responses=AdminPaymentSerializer(many=True),
+    )
+    def get(self, request):
+        filters = AdminPaymentListFilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        queryset = selectors.admin_payment_queryset(
+            status=filters.validated_data.get("status"),
+            search=filters.validated_data.get("search", "").strip(),
+        )
+        paginator = self.pagination_class()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        return paginator.get_paginated_response(
+            AdminPaymentSerializer(page, many=True).data
+        )
 
 
 @method_decorator(csrf_exempt, name="dispatch")

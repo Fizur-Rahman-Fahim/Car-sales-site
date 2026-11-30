@@ -15,7 +15,7 @@ from django.http import HttpRequest
 from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2 import id_token
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import AuthenticationFailed, NotFound
 from rest_framework.exceptions import ValidationError as APIValidationError
 from rest_framework.request import Request as APIRequest
 
@@ -293,3 +293,40 @@ def change_password(
     user.set_password(new_password)
     user.save(update_fields=("password",))
     audit_auth_event(request, "password_changed", user)
+
+
+@transaction.atomic
+def update_managed_user(
+    user_id,
+    values: dict[str, Any],
+    *,
+    actor: User,
+    request: RequestLike,
+) -> User:
+    """Apply admin-managed role and active-state changes with an audit record."""
+    try:
+        user = User.objects.select_for_update().get(pk=user_id)
+    except User.DoesNotExist as exc:
+        raise NotFound("User not found.") from exc
+
+    changes = {}
+    for field, value in values.items():
+        old_value = getattr(user, field)
+        if old_value != value:
+            changes[field] = {"from": old_value, "to": value}
+            setattr(user, field, value)
+
+    if changes:
+        update_fields = set(changes)
+        if "role" in changes:
+            update_fields.add("is_staff")
+        user.save(update_fields=tuple(sorted(update_fields)))
+        AuditLog.objects.create(
+            actor=actor,
+            action="user.admin_updated",
+            target_type="user",
+            target_id=str(user.pk),
+            metadata={"changes": changes},
+            **_request_metadata(request),
+        )
+    return user

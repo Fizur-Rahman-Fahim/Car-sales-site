@@ -9,6 +9,7 @@ from .permissions import IsCustomer, IsCustomerOrStaff
 from .serializers import (
     TestDriveCreateSerializer,
     TestDriveCustomerUpdateSerializer,
+    TestDriveListFilterSerializer,
     TestDriveRequestSerializer,
     TestDriveStaffRequestSerializer,
     TestDriveStaffUpdateSerializer,
@@ -63,7 +64,11 @@ class WishlistViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
 
 @extend_schema_view(
-    list=extend_schema(tags=["Engagement"], summary="List test-drive requests"),
+    list=extend_schema(
+        tags=["Engagement"],
+        summary="List test-drive requests",
+        parameters=[TestDriveListFilterSerializer],
+    ),
     create=extend_schema(tags=["Engagement"], summary="Request a test drive"),
     partial_update=extend_schema(
         tags=["Engagement"],
@@ -87,6 +92,11 @@ class TestDriveRequestViewSet(
 
     def get_queryset(self):
         queryset = selectors.test_drive_queryset()
+        status_filter = self.request.query_params.get("status")
+        if status_filter:
+            serializer = TestDriveListFilterSerializer(data={"status": status_filter})
+            serializer.is_valid(raise_exception=True)
+            queryset = queryset.filter(status=serializer.validated_data["status"])
         if getattr(self.request.user, "role", None) == "customer":
             queryset = queryset.filter(user=self.request.user)
         return queryset

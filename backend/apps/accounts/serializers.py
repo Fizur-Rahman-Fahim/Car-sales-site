@@ -134,3 +134,50 @@ class UserMeSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         return services.update_profile(instance, validated_data)
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "email",
+            "full_name",
+            "role",
+            "is_active",
+            "is_verified",
+            "date_joined",
+        )
+        read_only_fields = fields
+
+
+class AdminUserListFilterSerializer(serializers.Serializer):
+    search = serializers.CharField(max_length=150, required=False, allow_blank=True)
+    page = serializers.IntegerField(min_value=1, required=False)
+    page_size = serializers.IntegerField(min_value=1, max_value=50, required=False)
+
+    def validate(self, attrs):
+        unknown_fields = set(self.initial_data) - {"search", "page", "page_size"}
+        if unknown_fields:
+            raise serializers.ValidationError(
+                {field: "Unknown query parameter." for field in unknown_fields}
+            )
+        return attrs
+
+
+class AdminUserUpdateSerializer(serializers.Serializer):
+    role = serializers.ChoiceField(choices=User.Role.choices, required=False)
+    is_active = serializers.BooleanField(required=False)
+
+    def validate(self, attrs):
+        unknown_fields = set(self.initial_data) - {"role", "is_active"}
+        if unknown_fields:
+            raise serializers.ValidationError(
+                {
+                    field: "This field cannot be changed here."
+                    for field in unknown_fields
+                }
+            )
+        if not attrs:
+            raise serializers.ValidationError("Provide a role or active-state change.")
+        return attrs

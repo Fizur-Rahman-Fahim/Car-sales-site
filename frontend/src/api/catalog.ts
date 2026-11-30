@@ -10,6 +10,7 @@ export interface CarFilters {
   fuel_type?: string;
   transmission?: string;
   condition?: string;
+  status?: Car["status"];
   min_price?: string;
   max_price?: string;
   min_year?: string;

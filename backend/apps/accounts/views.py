@@ -18,10 +18,16 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from . import services
+from apps.core.pagination import StandardPagination
+
+from . import selectors, services
 from .authentication import enforce_request_csrf
 from .models import User
+from .permissions import IsAdmin
 from .serializers import (
+    AdminUserListFilterSerializer,
+    AdminUserSerializer,
+    AdminUserUpdateSerializer,
     ChangePasswordSerializer,
     GoogleLoginSerializer,
     LoginSerializer,
@@ -346,3 +352,46 @@ class ChangePasswordView(APIView):
         )
         update_session_auth_hash(request, request.user)
         return Response({"detail": "Password has been changed."})
+
+
+class AdminUserListView(APIView):
+    permission_classes = (IsAdmin,)
+    pagination_class = StandardPagination
+
+    @extend_schema(
+        tags=["Admin"],
+        summary="List users for administration",
+        parameters=[AdminUserListFilterSerializer],
+        responses=AdminUserSerializer(many=True),
+    )
+    def get(self, request: Request) -> Response:
+        filters = AdminUserListFilterSerializer(data=request.query_params)
+        filters.is_valid(raise_exception=True)
+        queryset = selectors.admin_user_queryset(
+            search=filters.validated_data.get("search", "").strip()
+        )
+        paginator = self.pagination_class()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        serializer = AdminUserSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
+
+
+class AdminUserDetailView(APIView):
+    permission_classes = (IsAdmin,)
+
+    @extend_schema(
+        tags=["Admin"],
+        summary="Update a user's role or active state",
+        request=AdminUserUpdateSerializer,
+        responses=AdminUserSerializer,
+    )
+    def patch(self, request: Request, user_id) -> Response:
+        serializer = AdminUserUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = services.update_managed_user(
+            user_id,
+            serializer.validated_data,
+            actor=request.user,
+            request=request,
+        )
+        return Response(AdminUserSerializer(user).data)

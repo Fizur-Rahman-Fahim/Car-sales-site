@@ -74,6 +74,11 @@ export function SiteLayout() {
                 </NavLink>
               </>
             )}
+            {(user?.role === "staff" || user?.role === "admin") && (
+              <NavLink to="/admin" className={navLinkClass}>
+                Management
+              </NavLink>
+            )}
           </nav>
 
           <div className="hidden items-center gap-3 md:flex">
@@ -153,6 +158,15 @@ export function SiteLayout() {
                   Test drives
                 </NavLink>
               </>
+            )}
+            {(user?.role === "staff" || user?.role === "admin") && (
+              <NavLink
+                to="/admin"
+                className={navLinkClass}
+                onClick={() => setMenuOpen(false)}
+              >
+                Management
+              </NavLink>
             )}
             {user ? (
               <>

@@ -546,6 +546,7 @@ class PaymentAPITests(PaymentSetupMixin, APITestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], Payment.Status.REFUNDED)
+        self.assertEqual(response.json()["customer_name"], self.customer.full_name)
 
     def test_payment_openapi_documents_callbacks_and_refund(self):
         response = self.client.get(
@@ -557,3 +558,55 @@ class PaymentAPITests(PaymentSetupMixin, APITestCase):
         self.assertIn("/api/v1/payments/initiate/", paths)
         self.assertIn("/api/v1/payments/ipn/", paths)
         self.assertIn("/api/v1/admin/payments/{payment_id}/refund/", paths)
+
+
+class AdminPaymentListApiTests(PaymentSetupMixin, APITestCase):
+    def setUp(self):
+        super().setUp()
+        self.staff = User.objects.create_user(
+            email="payment-list-staff@example.com",
+            password="CorrectHorseBattery9!",
+            full_name="Payment List Staff",
+            role=User.Role.STAFF,
+        )
+
+    def test_only_admin_can_list_payments_and_raw_response_is_not_exposed(self):
+        payment = Payment.objects.create(
+            booking=self.booking,
+            tran_id="PAY-ADMIN-LIST",
+            amount=self.booking.booking_amount,
+            status=Payment.Status.FAILED,
+            raw_response={"card_no": "sensitive"},
+        )
+
+        self.client.force_authenticate(self.staff)
+        denied = self.client.get("/api/v1/admin/payments/")
+        self.assertEqual(denied.status_code, 403)
+
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(
+            "/api/v1/admin/payments/",
+            {"status": Payment.Status.FAILED, "search": "Payment Customer"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 1)
+        result = response.data["results"][0]
+        self.assertEqual(result["id"], str(payment.pk))
+        self.assertEqual(result["customer_name"], "Payment Customer")
+        self.assertEqual(result["car_title"], self.car.title)
+        self.assertNotIn("raw_response", result)
+
+    def test_payment_list_rejects_invalid_status_and_unknown_filters(self):
+        self.client.force_authenticate(self.admin)
+        invalid_status = self.client.get(
+            "/api/v1/admin/payments/",
+            {"status": "not-a-payment-state"},
+        )
+        self.assertEqual(invalid_status.status_code, 400)
+
+        unknown_filter = self.client.get(
+            "/api/v1/admin/payments/",
+            {"raw_response": "true"},
+        )
+        self.assertEqual(unknown_filter.status_code, 400)

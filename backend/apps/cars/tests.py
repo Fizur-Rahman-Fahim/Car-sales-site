@@ -195,6 +195,47 @@ class CatalogAPITests(CatalogSetupMixin, APITestCase):
         self.assertTrue(created.is_deleted)
         self.assertIsNotNone(created.deleted_at)
 
+    def test_staff_can_hide_available_car_but_cannot_set_booking_managed_states(self):
+        self.client.force_authenticate(self.staff)
+        car = self.create_car()
+
+        hidden = self.client.patch(
+            f"/api/v1/cars/{car.slug}/",
+            {"status": Car.Status.HIDDEN},
+            format="json",
+        )
+        self.assertEqual(hidden.status_code, 200)
+        self.assertEqual(hidden.json()["status"], Car.Status.HIDDEN)
+
+        available = self.client.patch(
+            f"/api/v1/cars/{car.slug}/",
+            {"status": Car.Status.AVAILABLE},
+            format="json",
+        )
+        self.assertEqual(available.status_code, 200)
+
+        booked = self.client.patch(
+            f"/api/v1/cars/{car.slug}/",
+            {"status": Car.Status.BOOKED},
+            format="json",
+        )
+        sold = self.client.patch(
+            f"/api/v1/cars/{car.slug}/",
+            {"status": Car.Status.SOLD},
+            format="json",
+        )
+        self.assertEqual(booked.status_code, 400)
+        self.assertEqual(sold.status_code, 400)
+
+        car.status = Car.Status.SOLD
+        car.save(update_fields=("status",))
+        invalid_restore = self.client.patch(
+            f"/api/v1/cars/{car.slug}/",
+            {"status": Car.Status.AVAILABLE},
+            format="json",
+        )
+        self.assertEqual(invalid_restore.status_code, 400)
+
     def test_reference_catalog_is_public_read_and_staff_writable(self):
         public = self.client.get("/api/v1/brands/")
         self.assertEqual(public.status_code, 200)

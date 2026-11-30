@@ -144,3 +144,10 @@ class TestDriveStaffUpdateSerializer(serializers.Serializer):
             status=validated_data["status"],
             admin_note=validated_data.get("admin_note"),
         )
+
+
+class TestDriveListFilterSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(
+        choices=TestDriveRequest.Status.choices,
+        required=False,
+    )

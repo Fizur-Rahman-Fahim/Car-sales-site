@@ -42,6 +42,8 @@ def delete_catalog_item(instance: Model) -> None:
 
 @transaction.atomic
 def create_car(data: dict[str, Any], *, created_by) -> Car:
+    if "status" in data:
+        _validate_car_status(data["status"])
     features = data.pop("features", [])
     car = Car.objects.create(**data, created_by=created_by)
     car.features.set(features)
@@ -50,13 +52,30 @@ def create_car(data: dict[str, Any], *, created_by) -> Car:
 
 @transaction.atomic
 def update_car(car: Car, data: dict[str, Any]) -> Car:
+    locked_car = Car.objects.select_for_update().get(pk=car.pk)
+    if "status" in data:
+        _validate_car_status(data["status"], current_status=locked_car.status)
     features = data.pop("features", None)
     for field, value in data.items():
-        setattr(car, field, value)
-    car.save()
+        setattr(locked_car, field, value)
+    locked_car.save()
     if features is not None:
-        car.features.set(features)
-    return car
+        locked_car.features.set(features)
+    return locked_car
+
+
+def _validate_car_status(status: str, *, current_status: str | None = None) -> None:
+    workflow_managed = {Car.Status.BOOKED, Car.Status.SOLD}
+    if status in workflow_managed and status == current_status:
+        return
+    if status in workflow_managed:
+        raise ValidationError(
+            {"status": "Booked and sold states are managed by the booking workflow."}
+        )
+    if current_status in workflow_managed:
+        raise ValidationError(
+            {"status": "Booked and sold cars cannot be made available or hidden here."}
+        )
 
 
 @transaction.atomic

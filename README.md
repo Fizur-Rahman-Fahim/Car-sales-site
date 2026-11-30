@@ -135,6 +135,22 @@ and avatar updates, wishlists, test-drive requests, booking cancellation and
 invoice downloads. Payment-result pages always fetch the booking from the API;
 gateway query parameters are not treated as proof of payment.
 
+## Staff and admin workspace
+
+Staff and admins can open `/admin` to review dashboard charts, manage cars and
+images, update bookings, and process test-drive requests. The admin role
+additionally manages users and payment refunds; deleting cars and accessing
+payment records are admin-only. The dashboard shows inventory and booking
+counts plus gross validated payments (before refunds) and monthly paid totals
+for the last 12 months.
+
+The staff dashboard endpoint is `/api/v1/admin/dashboard/stats/`. Admin-only
+endpoints include paginated `/api/v1/admin/users/` and `/api/v1/admin/payments/`;
+user role and active-state changes are audit-logged. Car image uploads retain
+the catalog API limit of five verified JPEG, PNG, or WebP images, up to 3 MB
+each. All access restrictions are enforced by the API in addition to the
+frontend route guards.
+
 Run frontend checks from the repository root:
 
 ```powershell

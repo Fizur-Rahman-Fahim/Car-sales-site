@@ -1,6 +1,8 @@
 from django.urls import path
 
 from .views import (
+    AdminUserDetailView,
+    AdminUserListView,
     ChangePasswordView,
     CSRFCookieView,
     GoogleLoginView,
@@ -43,5 +45,11 @@ urlpatterns = [
         "users/me/change-password",
         ChangePasswordView.as_view(),
         name="users-change-password",
+    ),
+    path("admin/users/", AdminUserListView.as_view(), name="admin-users"),
+    path(
+        "admin/users/<uuid:user_id>/",
+        AdminUserDetailView.as_view(),
+        name="admin-user-detail",
     ),
 ]
