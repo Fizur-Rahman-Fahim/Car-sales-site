@@ -1,8 +1,11 @@
+import os
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
 import environ
+
+from apps.core.monitoring import scrub_sentry_event
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 env = environ.Env(
@@ -129,6 +132,44 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Car dealership REST API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "ENUM_NAME_OVERRIDES": {
+        "CarStatus": "apps.cars.models.Car.Status",
+        "BookingStatus": "apps.bookings.models.Booking.Status",
+        "PaymentStatus": "apps.payments.models.Payment.Status",
+        "TestDriveStatus": "apps.engagement.models.TestDriveRequest.Status",
+    },
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "structured": {
+            "()": "apps.core.monitoring.StructuredJsonFormatter",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "structured",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "apps": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
 }
 
 CORS_ALLOWED_ORIGINS = env.list(
@@ -208,3 +249,21 @@ if CLOUDINARY_URL:
             "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
         },
     }
+
+SENTRY_DSN = env("SENTRY_DSN", default="")
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT", default="")
+if SENTRY_DSN:
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=SENTRY_DSN,
+        environment=SENTRY_ENVIRONMENT
+        or (
+            "production"
+            if os.environ.get("DJANGO_SETTINGS_MODULE") == "config.settings.prod"
+            else "development"
+        ),
+        send_default_pii=False,
+        traces_sample_rate=0.0,
+        before_send=scrub_sentry_event,
+    )

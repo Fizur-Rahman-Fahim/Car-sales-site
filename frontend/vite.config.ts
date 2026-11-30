@@ -8,6 +8,7 @@ export default defineConfig({
     port: 5173,
   },
   test: {
+    include: ["src/**/*.test.{ts,tsx}"],
     environment: "jsdom",
   },
 });

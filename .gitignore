@@ -45,6 +45,8 @@ node_modules/
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+/frontend/test-results/
+/frontend/playwright-report/
 
 # Local uploads from the new API
 /backend/media/

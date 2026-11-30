@@ -78,6 +78,8 @@ npm run build
 
 - Swagger UI: `/api/docs/`
 - OpenAPI schema: `/api/schema/`
+- Endpoint and authentication overview: [docs/API.md](./docs/API.md)
+- Entity relationship diagram: [docs/ERD.md](./docs/ERD.md)
 
 ## Accounts and authentication
 
@@ -157,6 +159,17 @@ Run frontend checks from the repository root:
 npm --prefix frontend test
 npm --prefix frontend run build
 npm --prefix frontend run lint
+npm --prefix frontend run test:e2e
+```
+
+The browser E2E suite runs against the local Vite app and stubs the API/gateway
+boundary. See [docs/QA.md](./docs/QA.md) for staging scenarios. The local
+low-concurrency load smoke test requires the API and its dependencies to be
+running:
+
+```powershell
+python scripts/load_smoke.py --base-url http://localhost:8000 `
+  --concurrency 5 --duration-seconds 30 --p95-ms 1000
 ```
 
 ## Screenshots and demo
@@ -172,3 +185,8 @@ must set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`,
 `CSRF_TRUSTED_ORIGINS`, and SMTP settings for account emails.
 `config.settings.prod` rejects missing or wildcard host configuration and
 forces secure JWT cookies.
+
+See [docs/SECURITY.md](./docs/SECURITY.md),
+[docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md), and
+[docs/QA.md](./docs/QA.md) for the security checklist, deployment prerequisites,
+backup/restore procedure, and manual release checks.
