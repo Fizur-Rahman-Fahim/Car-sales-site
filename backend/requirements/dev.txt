@@ -6,5 +6,5 @@ factory-boy==3.3.3
 faker==37.1.0
 ruff==0.11.8
 black==26.10.1
-pip-audit==2.9.0
+pip-audit==2.10.1
 pre-commit==4.2.0
