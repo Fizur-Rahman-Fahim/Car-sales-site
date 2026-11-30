@@ -1,0 +1,129 @@
+envVarGroups:
+  - name: carsales-production
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.settings.prod
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: car-sales-web.onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://car-sales-web.onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://car-sales-web.onrender.com
+      - key: FRONTEND_URL
+        value: https://car-sales-web.onrender.com
+      - key: BACKEND_URL
+        value: https://car-sales-web.onrender.com
+      - key: EMAIL_BACKEND
+        value: django.core.mail.backends.smtp.EmailBackend
+      - key: EMAIL_HOST
+        value: ""
+      - key: EMAIL_PORT
+        value: "587"
+      - key: EMAIL_HOST_USER
+        value: ""
+      - key: EMAIL_HOST_PASSWORD
+        value: ""
+      - key: EMAIL_USE_TLS
+        value: "True"
+      - key: DEFAULT_FROM_EMAIL
+        value: ""
+      - key: SSLCZ_STORE_ID
+        value: ""
+      - key: SSLCZ_STORE_PASSWORD
+        value: ""
+      - key: SSLCZ_IS_SANDBOX
+        value: "True"
+      - key: CLOUDINARY_URL
+        value: ""
+      - key: SENTRY_DSN
+        value: ""
+      - key: SENTRY_ENVIRONMENT
+        value: production
+
+services:
+  - type: keyvalue
+    name: carsales-redis
+    ipAllowList: []
+
+  - type: pserv
+    name: carsales-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile.prod
+    dockerContext: ./backend
+    plan: 0.5c-512mb
+    preDeployCommand: python manage.py migrate --noinput
+    dockerCommand: "sh -c 'python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:10000 --workers 3 --timeout 120'"
+    autoDeployTrigger: checksPass
+    envVars:
+      - fromGroup: carsales-production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carsales-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: carsales-redis
+          type: keyvalue
+          property: connectionString
+
+  - type: web
+    name: car-sales-web
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile.prod
+    dockerContext: ./frontend
+    plan: 0.5c-512mb
+    dockerCommand: nginx -g "daemon off;"
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: BACKEND_UPSTREAM
+        value: carsales-api:10000
+
+  - type: worker
+    name: carsales-celery-worker
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile.prod
+    dockerContext: ./backend
+    plan: 0.5c-512mb
+    dockerCommand: celery -A config worker --loglevel=INFO
+    autoDeployTrigger: checksPass
+    envVars:
+      - fromGroup: carsales-production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carsales-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: carsales-redis
+          type: keyvalue
+          property: connectionString
+
+  - type: worker
+    name: carsales-celery-beat
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile.prod
+    dockerContext: ./backend
+    plan: 0.5c-512mb
+    dockerCommand: celery -A config beat --loglevel=INFO
+    autoDeployTrigger: checksPass
+    envVars:
+      - fromGroup: carsales-production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: carsales-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: carsales-redis
+          type: keyvalue
+          property: connectionString
+
+databases:
+  - name: carsales-db
+    databaseName: carsales
+    user: carsales

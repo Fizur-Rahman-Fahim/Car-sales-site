@@ -174,19 +174,37 @@ python scripts/load_smoke.py --base-url http://localhost:8000 `
 
 ## Screenshots and demo
 
-- Screenshots: to be added after the UI phases.
-- Demo: not deployed yet.
+![CarVault homepage](./docs/screenshots/homepage.png)
+
+The screenshot uses mocked catalog data. Capture a fresh production screenshot
+after deployment.
+- Live site: the Render-generated HTTPS URL is assigned when the Blueprint is
+  provisioned.
+- Demo video: not supplied yet; add the shareable recording URL after deployment.
 
 ## Deployment
 
-Use `docker-compose.prod.yml` in a later implementation phase. Production
-must set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DATABASE_URL`,
-`REDIS_URL`, secure cookies, HTTPS, explicit `CORS_ALLOWED_ORIGINS` and
-`CSRF_TRUSTED_ORIGINS`, and SMTP settings for account emails.
-`config.settings.prod` rejects missing or wildcard host configuration and
-forces secure JWT cookies.
+The deployment target is Render. Review its estimated service and database
+costs, then create the Blueprint from [`render.yaml`](./render.yaml). The
+Blueprint uses Render's HTTPS endpoint, a private Django service, managed
+PostgreSQL and Key Value, and separate Celery worker/beat services. Render
+auto-deploys after the GitHub checks pass. The generated hostname and the
+matching allowed-origin values are configured in the Blueprint; update them
+if you rename the frontend service or add a custom domain.
+
+Set SMTP and Cloudinary values in the Render environment group before enabling
+customer email and image uploads. Sentry and SSLCommerz credentials are also
+configured in the Render dashboard, never committed here. SSLCommerz remains
+in sandbox mode until its sandbox payment/refund scenarios are signed off.
+
+For self-hosted Docker Compose deployment, copy
+[`deploy/env.production.example`](./deploy/env.production.example) to
+`.env.production`, fill in secrets locally, point DNS at the server, and follow
+the TLS, migration, backup, and restore steps in
+[`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md). Never commit the production
+environment file.
 
 See [docs/SECURITY.md](./docs/SECURITY.md),
 [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md), and
 [docs/QA.md](./docs/QA.md) for the security checklist, deployment prerequisites,
-backup/restore procedure, and manual release checks.
+backup/restore procedure, and release checks.
